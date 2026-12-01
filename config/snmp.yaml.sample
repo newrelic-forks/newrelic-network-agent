@@ -31,5 +31,6 @@ global:
   # GETBULK max-repetitions: how many values to request per SNMP v2c/v3 bulk
   # request. Leave unset for the default of 50. Lower it (for example to 10) for
   # devices that time out or return truncated bulk walks. Values above 50 are
-  # ignored. A device can override this with its own max_repetitions setting.
+  # ignored. A device's own max_repetitions setting wins, then a value set in its
+  # SNMP profile, then this global value.
   # max_repetitions: 50
