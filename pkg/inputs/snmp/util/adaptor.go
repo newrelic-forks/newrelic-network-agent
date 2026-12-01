@@ -112,15 +112,22 @@ func InitSNMP(device *kt.SnmpDeviceConfig, connectTimeout time.Duration, retries
 		retries = device.Retries
 		log.Infof("Device Level retries of %v", retries)
 	}
+	// The device value includes one copied from the device's SNMP profile.
+	maxRepetitionsFrom := "global"
 	if device.MaxRepetitions > MAX_REPETITIONS {
 		log.Warnf("Device Level max repetitions of %d is above the maximum of %d, ignoring it.", device.MaxRepetitions, MAX_REPETITIONS)
 	} else if device.MaxRepetitions > 0 {
 		maxRepetitions = device.MaxRepetitions
-		log.Infof("Device Level max repetitions of %v", maxRepetitions)
+		maxRepetitionsFrom = "device"
 	}
 	if maxRepetitions > MAX_REPETITIONS { // Only the global value can still be too large here.
 		log.Warnf("Global max repetitions of %d is above the maximum of %d, using the default.", maxRepetitions, MAX_REPETITIONS)
 		maxRepetitions = 0 // 0 lets gosnmp use its default.
+	}
+	if maxRepetitions > 0 {
+		log.Infof("%s Using max repetitions of %d from the %s setting", posit, maxRepetitions, maxRepetitionsFrom)
+	} else {
+		log.Infof("%s Using the default max repetitions of %d", posit, MAX_REPETITIONS)
 	}
 
 	port := SNMP_PORT
@@ -163,6 +170,11 @@ func InitSNMP(device *kt.SnmpDeviceConfig, connectTimeout time.Duration, retries
 		server.SecurityModel = gosnmp.UserSecurityModel // Only one supported.
 		server.MsgFlags = flags
 		server.SecurityParameters = params
+	}
+
+	// Checked here because SNMP v1, above, also turns off bulk walks.
+	if maxRepetitions > 0 && device.NoUseBulkWalkAll {
+		log.Warnf("%s Max repetitions of %d has no effect because bulk walks are off for this device (no_use_bulkwalkall or SNMP v1).", posit, maxRepetitions)
 	}
 
 	if device.Debug {

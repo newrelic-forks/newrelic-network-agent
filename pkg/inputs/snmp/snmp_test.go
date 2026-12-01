@@ -7,6 +7,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/newrelic-forks/newrelic-network-agent/pkg/eggs/logger"
+	lt "github.com/newrelic-forks/newrelic-network-agent/pkg/eggs/logger/testing"
+	"github.com/newrelic-forks/newrelic-network-agent/pkg/inputs/snmp/mibs"
 	"github.com/newrelic-forks/newrelic-network-agent/pkg/kt"
 )
 
@@ -202,5 +205,29 @@ func TestIgnoreList(t *testing.T) {
 
 	for tst, res := range tests {
 		assert.Equal(res, checkIfIgnored(tst, ignoreMap, ignoreList), tst)
+	}
+}
+
+func TestFixupProfileMaxRepetitions(t *testing.T) {
+	l := lt.NewTestContextL(logger.NilContext, t)
+
+	tests := []struct {
+		name     string
+		profile  *mibs.Profile
+		device   uint32
+		expected uint32
+	}{
+		{"profile value applies", &mibs.Profile{MaxRepetitions: 15}, 0, 15},
+		{"device value wins over profile", &mibs.Profile{MaxRepetitions: 15}, 10, 10},
+		{"unset profile leaves device unchanged", &mibs.Profile{}, 0, 0},
+		{"nil profile leaves device unchanged", nil, 0, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			device := &kt.SnmpDeviceConfig{DeviceName: "test", MaxRepetitions: tt.device}
+			fixupProfile(tt.profile, device, l, false)
+			assert.Equal(t, tt.expected, device.MaxRepetitions)
+		})
 	}
 }

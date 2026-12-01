@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"gopkg.in/yaml.v3"
 
 	"github.com/newrelic-forks/newrelic-network-agent/pkg/eggs/logger"
 	lt "github.com/newrelic-forks/newrelic-network-agent/pkg/eggs/logger/testing"
@@ -257,4 +258,14 @@ func TestGetCondition(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestProfileMaxRepetitionsYAML(t *testing.T) {
+	var p Profile
+	assert.NoError(t, yaml.Unmarshal([]byte("max_repetitions: 15"), &p))
+	assert.Equal(t, uint32(15), p.MaxRepetitions)
+
+	p = Profile{}
+	assert.NoError(t, yaml.Unmarshal([]byte("no_use_bulkwalkall: true"), &p))
+	assert.Equal(t, uint32(0), p.MaxRepetitions)
 }
